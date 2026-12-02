@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 冰箱菜单
 
-## Getting Started
+记录家里冰箱的食材，按快过期的优先、结合每日热量目标，推荐今天吃什么。手机竖屏使用，全中文界面。
 
-First, run the development server:
+## 第一次使用
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `npm install`
+2. 复制 `.env.example` 为 `.env.local`，填入 `DEEPSEEK_API_KEY`。
+   密钥只放在 `.env.local`（已被 git 忽略），不要提交，也不要发给别人。
+3. `npm run serve`（构建并监听 `0.0.0.0:3000`）
+4. 用手机打开终端里打印的地址（形如 `http://<ip>:3000`），可以在浏览器里"添加到主屏幕"。
+   手机必须和这台 Mac 连在同一个 Wi-Fi 上。
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 常用命令
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `npm run dev`：开发模式，监听 0.0.0.0，并打印 `手机访问：http://<ip>:3000`
+- `npm run serve`：构建并以生产模式启动，监听 0.0.0.0:3000
+- `npm test`：运行测试
+- `npm run ai:smoke -- <照片.jpg>`：冒烟测试，用一张真实照片检查 DeepSeek 识图是否可用
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 环境变量
 
-## Learn More
+- `DEEPSEEK_API_KEY`：必填，放在 `.env.local`
+- `DEEPSEEK_MODEL`：可选，识图模型，默认 `deepseek-flash`
+- `DEEPSEEK_RECOMMEND_MODEL`：可选，推荐模型，默认 `deepseek-flash`
+- `DATA_DIR`：可选，数据目录，默认 `data`
 
-To learn more about Next.js, take a look at the following resources:
+## 防止 Mac 休眠
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+用 `caffeinate -i npm start` 启动（需先 `npm run build`），可以阻止空闲休眠。
+注意：合上盖子仍然会休眠，手机就连不上了。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 数据与备份
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+所有数据都在 `data/` 目录：数据库 `data/app.db`（SQLite），照片 `data/photos/`。
+备份就是直接复制整个 `data/` 目录。
