@@ -11,12 +11,23 @@ export default function FridgeSearch({
   const [value, setValue] = useState(initialQ);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Last q this component pushed to the URL; a differing initialQ means an external change (e.g. back navigation).
+  const sent = useRef(initialQ.trim());
+
+  useEffect(() => {
+    if (initialQ.trim() !== sent.current) {
+      sent.current = initialQ.trim();
+      setValue(initialQ);
+    }
+  }, [initialQ]);
+
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   function change(v: string) {
     setValue(v);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      sent.current = v.trim();
       const p = new URLSearchParams();
       p.set('storage', storage);
       if (category) p.set('category', category);

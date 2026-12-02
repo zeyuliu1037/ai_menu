@@ -61,7 +61,7 @@ export default async function FridgePage({
         ))}
       </nav>
 
-      <FridgeSearch key={q} storage={storage} category={category} initialQ={q} />
+      <FridgeSearch storage={storage} category={category} initialQ={q} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="分类">
         {[undefined, ...CATEGORIES].map((c) => (

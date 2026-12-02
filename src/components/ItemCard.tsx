@@ -107,7 +107,11 @@ export default function ItemCard({ item, today }: { item: Item; today: string })
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => { setEditing((v) => !v); setError(null); }} className={btnCls}>
+        <button type="button" disabled={busy} onClick={() => {
+            if (!editing) setQty(item.quantity != null ? String(item.quantity) : '');
+            setEditing((v) => !v);
+            setError(null);
+          }} className={btnCls}>
           用掉一些
         </button>
         <button type="button" disabled={busy} onClick={() => void run(() => finishItemAction(item.id))} className={btnCls}>
