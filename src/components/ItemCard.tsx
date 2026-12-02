@@ -10,6 +10,7 @@ import {
   type ActionError,
 } from '@/app/actions/items';
 import ExpiryBadge from '@/components/ExpiryBadge';
+import { formatQty } from '@/lib/units';
 import type { Item } from '@/lib/types';
 
 const btnCls = 'min-h-11 rounded-xl border border-stone-300 bg-white px-3 text-base disabled:opacity-50';
@@ -19,7 +20,7 @@ export default function ItemCard({ item, today }: { item: Item; today: string })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [qty, setQty] = useState(item.quantity != null ? String(item.quantity) : '');
+  const [qty, setQty] = useState(item.quantity != null ? formatQty(item.quantity) : '');
 
   async function run(fn: () => Promise<ActionError | void>) {
     if (busy) return;
@@ -45,7 +46,7 @@ export default function ItemCard({ item, today }: { item: Item; today: string })
     void run(() => consumeSomeAction(item.id, n));
   }
 
-  const qtyText = item.quantity != null ? `${item.quantity}${item.unit ? ' ' + item.unit : ''}` : item.unit ?? '';
+  const qtyText = item.quantity != null ? `${formatQty(item.quantity)}${item.unit ? ' ' + item.unit : ''}` : item.unit ?? '';
 
   return (
     <li className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200">
@@ -108,7 +109,7 @@ export default function ItemCard({ item, today }: { item: Item; today: string })
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => {
-            if (!editing) setQty(item.quantity != null ? String(item.quantity) : '');
+            if (!editing) setQty(item.quantity != null ? formatQty(item.quantity) : '');
             setEditing((v) => !v);
             setError(null);
           }} className={btnCls}>

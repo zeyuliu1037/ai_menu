@@ -105,7 +105,13 @@ export default function PhotoAdd() {
     setPhase({ kind: 'busy' });
     setError(null);
     try {
-      const small = await compressImage(file);
+      let small: File;
+      try {
+        small = await compressImage(file);
+      } catch {
+        setPhase({ kind: 'fail', message: '图片处理失败，换一张试试' });
+        return;
+      }
       const fd = new FormData();
       fd.append('image', small, 'photo.jpg');
       const res = await fetch('/api/recognize', { method: 'POST', body: fd });

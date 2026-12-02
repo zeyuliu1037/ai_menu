@@ -10,8 +10,8 @@ export interface ShelfLifeEntry {
 // 家庭储存的保守天数（冷藏 / 冷冻 / 常温）
 export const SHELF_LIFE_TABLE: ShelfLifeEntry[] = [
   // 肉类
-  { names: ['鸡胸肉'], category: 'meat', emoji: '🍗', days: { fridge: 2, freezer: 90 } },
-  { names: ['鸡腿', '鸡翅', '鸡肉'], category: 'meat', emoji: '🍗', days: { fridge: 2, freezer: 90 } },
+  { names: ['鸡胸肉'], category: 'poultry_egg', emoji: '🍗', days: { fridge: 2, freezer: 90 } },
+  { names: ['鸡腿', '鸡翅', '鸡肉'], category: 'poultry_egg', emoji: '🍗', days: { fridge: 2, freezer: 90 } },
   { names: ['猪肉', '五花肉', '里脊', '猪排骨', '排骨', '猪蹄'], category: 'meat', emoji: '🥩', days: { fridge: 2, freezer: 120 } },
   { names: ['牛肉', '牛排', '牛腩'], category: 'meat', emoji: '🥩', days: { fridge: 3, freezer: 120 } },
   { names: ['羊肉', '羊排'], category: 'meat', emoji: '🥩', days: { fridge: 3, freezer: 120 } },

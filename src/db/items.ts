@@ -81,7 +81,7 @@ export function thawItem(db: Db, id: number, today: string): Item {
   if (!item) throw new Error('找不到这个食材');
   if (item.storage !== 'freezer') throw new Error('只有冷冻的食材才能解冻');
   db.prepare(
-    "UPDATE items SET storage = 'fridge', expiry_date = ?, date_kind = 'use_by', thawed_at = ?, updated_at = datetime('now') WHERE id = ?",
+    "UPDATE items SET storage = 'fridge', expiry_date = ?, date_kind = 'use_by', shelf_life_days = NULL, thawed_at = ?, updated_at = datetime('now') WHERE id = ?",
   ).run(addDays(today, thawedDays(item.category)), today, id);
   return getItem(db, id)!;
 }

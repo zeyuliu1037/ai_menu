@@ -63,6 +63,13 @@ describe('items repo', () => {
     expect(() => thawItem(db, 999, '2026-12-02')).toThrow('找不到这个食材');
   });
 
+  it('thawItem clears the freezer shelf life so history/hints skip it', () => {
+    const m = createItem(db, toNewItem(base({ name: '猪肉', category: 'meat', storage: 'freezer', shelfLifeDays: 120 })));
+    expect(thawItem(db, m.id, '2026-12-02').shelfLifeDays).toBeNull();
+    expect(getItem(db, m.id)!.shelfLifeDays).toBeNull();
+    expect(searchNames(db, '猪肉')[0].shelfLifeDays).toBeNull();
+  });
+
   it('findLatestByName', () => {
     createItem(db, toNewItem(base({ note: 'old' })));
     const b = createItem(db, toNewItem(base({ note: 'new' })));

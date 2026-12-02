@@ -29,6 +29,9 @@ describe('shelf life', () => {
     expect(lookupShelfLife('牛肉馅')?.days.fridge).toBe(1);
     expect(lookupShelfLife('羊肉馅')?.days.fridge).toBe(1);
   });
+  it('chicken is poultry_egg like duck', () => {
+    for (const n of ['鸡胸肉', '鸡腿', '鸡翅', '鸡肉']) expect(lookupShelfLife(n)?.category).toBe('poultry_egg');
+  });
   it('does not treat egg dishes as raw eggs', () => {
     for (const n of ['蛋糕', '蛋挞', '蛋炒饭', '蛋饺', '蛋黄派']) {
       expect(lookupShelfLife(n)?.category).not.toBe('poultry_egg');

@@ -40,7 +40,8 @@ export async function createItemAction(input: ItemInput): Promise<ActionError> {
   if ('error' in item) return item;
   try {
     createItem(getDb(), item);
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '保存失败，请再试一次' };
   }
   return done(item.storage);
@@ -53,7 +54,8 @@ export async function updateItemAction(id: number, input: ItemInput): Promise<Ac
     const db = getDb();
     if (!getItem(db, id)) return { error: '找不到这个食材' };
     updateItem(db, id, item);
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '保存失败，请再试一次' };
   }
   return done(item.storage);
@@ -80,7 +82,8 @@ export async function consumeSomeAction(id: number, newQuantity: number): Promis
     const db = getDb();
     if (newQuantity <= 0) setStatus(db, id, 'used_up');
     else setQuantity(db, id, newQuantity);
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '操作失败，请再试一次' };
   }
   refresh();
@@ -91,7 +94,8 @@ export async function finishItemAction(id: number): Promise<ActionError | void> 
   if (bad) return bad;
   try {
     setStatus(getDb(), id, 'used_up');
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '操作失败，请再试一次' };
   }
   refresh();
@@ -102,7 +106,8 @@ export async function discardItemAction(id: number): Promise<ActionError | void>
   if (bad) return bad;
   try {
     setStatus(getDb(), id, 'discarded');
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '操作失败，请再试一次' };
   }
   refresh();
@@ -114,6 +119,7 @@ export async function thawItemAction(id: number): Promise<ActionError | void> {
   try {
     thawItem(getDb(), id, todayISO());
   } catch (err) {
+    console.error(err);
     return { error: err instanceof Error ? err.message : '操作失败，请再试一次' };
   }
   refresh();
@@ -129,10 +135,11 @@ export async function createItemsAction(inputs: ItemInput[]): Promise<ActionErro
   }
   try {
     createItems(getDb(), rows);
-  } catch {
+  } catch (err) {
+    console.error(err);
     return { error: '保存失败，请再试一次' };
   }
   revalidatePath('/fridge');
   revalidatePath('/');
-  redirect('/fridge');
+  redirect('/fridge?storage=' + rows[0].storage);
 }

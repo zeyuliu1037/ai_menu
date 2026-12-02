@@ -12,6 +12,11 @@ export function normalizeUnit(u: string | null): string | null {
   return UNIT_ALIASES[t] ?? t;
 }
 
+export function formatQty(n: number): string {
+  const r = Math.round(n * 100) / 100;
+  return String(r === 0 ? 0 : r);
+}
+
 export function initialDeduction(
   ing: { amount: number | null; unit: string | null },
   item: { unit: string | null },

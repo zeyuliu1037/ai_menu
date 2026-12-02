@@ -24,7 +24,8 @@ export async function recognizeFoodPhoto(chat: JsonChat, imageDataUrl: string): 
     chat,
     {
       model: modelFor('vision'),
-      maxTokens: 2000,
+      maxTokens: 6000,
+      timeoutMs: 90_000,
       messages: [
         { role: 'system', content: RECOGNIZE_SYSTEM_PROMPT },
         {

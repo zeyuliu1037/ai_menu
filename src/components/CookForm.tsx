@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { cookAction } from '@/app/actions/meals';
 import type { CookRow } from '@/lib/cook-rows';
+import { formatQty } from '@/lib/units';
 
 const inputCls =
   'min-h-11 w-24 rounded-xl border border-stone-300 bg-white px-3 text-base focus:border-orange-500 focus:outline-none disabled:opacity-50';
@@ -88,7 +89,7 @@ export default function CookForm({
                 <span className="text-sm text-stone-500">已不在库存</span>
               ) : (
                 <span className="text-sm text-stone-500">
-                  现有 {r.quantity != null ? r.quantity : '未记录数量'}
+                  现有 {r.quantity != null ? formatQty(r.quantity) : '未记录数量'}
                   {r.unit ? ' ' + r.unit : ''}
                 </span>
               )}

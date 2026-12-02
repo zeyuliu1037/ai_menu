@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeUnit, initialDeduction } from '@/lib/units';
+import { normalizeUnit, initialDeduction, formatQty } from '@/lib/units';
 
 describe('units', () => {
   it('normalizes units', () => {
@@ -18,5 +18,12 @@ describe('units', () => {
     expect(initialDeduction({ amount: 150, unit: 'g' }, { unit: '把' })).toBeNull();
     expect(initialDeduction({ amount: null, unit: 'g' }, { unit: 'g' })).toBeNull();
     expect(initialDeduction({ amount: 2, unit: null }, { unit: null })).toBeNull();
+  });
+  it('formatQty rounds to 2 decimals without trailing zeros', () => {
+    expect(formatQty(0.09999999999999998)).toBe('0.1');
+    expect(formatQty(2)).toBe('2');
+    expect(formatQty(1.5)).toBe('1.5');
+    expect(formatQty(0.333333)).toBe('0.33');
+    expect(formatQty(8.3e-17)).toBe('0');
   });
 });

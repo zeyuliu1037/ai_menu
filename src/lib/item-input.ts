@@ -22,7 +22,7 @@ export const itemInputSchema = z.object({
   expiryDate: dateStr('到期日格式不对').nullable(),
   shelfLifeDays: z.number().int('保质天数要在 1 到 3650 之间').min(1, '保质天数要在 1 到 3650 之间').max(3650, '保质天数要在 1 到 3650 之间').nullable(),
   dateKind: z.enum(['use_by', 'best_before']),
-  photo: optText,
+  photo: optText.refine(v => v === null || /^[0-9a-f-]{36}\.jpg$/.test(v), '照片文件名不对'),
   emoji: z.string().max(16),
   note: optText,
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from '@/db';
-import { createItem } from '@/db/items';
+import { createItem, thawItem } from '@/db/items';
 import { toNewItem } from '@/lib/item-input';
 import { AiError } from '@/ai/chat';
 import { suggestForName } from '@/services/suggest';
@@ -13,6 +13,11 @@ describe('suggestForName', () => {
   it('history wins', async () => {
     createItem(db, toNewItem(base({ name: '鸡胸肉', shelfLifeDays: 3 })));
     expect(await suggestForName({ db }, '鸡胸肉', 'fridge')).toMatchObject({ shelfLifeDays: 3, source: 'history' });
+  });
+  it('a thawed row is not used as fridge history', async () => {
+    const m = createItem(db, toNewItem(base({ name: '猪肉', category: 'meat', storage: 'freezer', shelfLifeDays: 120 })));
+    thawItem(db, m.id, '2026-12-02');
+    expect(await suggestForName({ db }, '猪肉', 'fridge')).toMatchObject({ shelfLifeDays: 2, source: 'table' });
   });
   it('table next', async () => expect(await suggestForName({ db }, '鸡胸肉', 'fridge')).toMatchObject({ shelfLifeDays: 2, source: 'table' }));
   it('ai last', async () => {

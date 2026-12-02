@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDb, type Db } from '@/db';
-import { createItem, thawItem } from '@/db/items';
+import { createItem, setStatus, thawItem } from '@/db/items';
 import { getPlan, listPlansFor } from '@/db/meals';
 import { saveSettings } from '@/db/settings';
 import { cookPlan } from '@/services/cook';
@@ -94,6 +94,29 @@ describe('plans service', () => {
     createItem(db, toNewItem(spinach));
     const r = await getToday({ db, chat: () => { throw new AiError('还没配置 DeepSeek API key（.env.local 里的 DEEPSEEK_API_KEY）'); } }, T);
     expect(r.views[0].notice).toContain('还没配置 DeepSeek API key');
+  });
+  it('stale: fresh plan is not stale; discarding a referenced item makes it stale', async () => {
+    const sp = createItem(db, toNewItem(spinach));
+    const a = await getToday(d, T);
+    expect(a.views[0].stale).toBe(false);
+    setStatus(db, sp.id, 'discarded');
+    expect((await getToday(d, T)).views[0].stale).toBe(true);
+  });
+  it('stale: an item added after the plan makes it stale', async () => {
+    createItem(db, toNewItem(spinach));
+    const a = await getToday(d, T);
+    expect(a.views[0].stale).toBe(false);
+    createItem(db, toNewItem(base({ name: '番茄', category: 'vegetable' })));
+    db.prepare("UPDATE items SET created_at = datetime('now', '+1 minute') WHERE name = '番茄'").run();
+    expect((await getToday(d, T)).views[0].stale).toBe(true);
+  });
+  it('stale: regenerate returns stale=false; cooked plans are never stale', async () => {
+    const sp = createItem(db, toNewItem(spinach));
+    await getToday(d, T);
+    expect((await regeneratePlan(d, T, 'dinner')).stale).toBe(false);
+    cookPlan(db, getPlan(db, 2)!.id, []);
+    setStatus(db, sp.id, 'discarded');
+    expect((await getToday(d, T)).views[0].stale).toBe(false);
   });
   it('thaw tips skip items no longer frozen', async () => {
     createItem(db, toNewItem(spinach)); const shrimp = createItem(db, toNewItem(frozenShrimp));

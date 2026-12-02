@@ -25,8 +25,9 @@ export function cookPlan(db: Db, planId: number, ds: Deduction[]): CookedMeal {
         setQuantity(db, item.id, 0);
         setStatus(db, item.id, 'used_up');
       } else if (d.amount !== null && item.quantity !== null) {
-        const left = item.quantity - d.amount;
-        if (left <= 0) {
+        const raw = item.quantity - d.amount;
+        const left = raw <= 1e-6 ? 0 : Math.round(raw * 1000) / 1000;
+        if (left <= 1e-6) {
           setQuantity(db, item.id, 0);
           setStatus(db, item.id, 'used_up');
         } else {

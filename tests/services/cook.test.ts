@@ -57,6 +57,20 @@ describe('cookPlan', () => {
     expect(() => cookPlan(db, p.id, [{ itemId: egg.id, amount: 2, usedUp: false }])).toThrow('已经记录过了');
     expect(getItem(db, egg.id)!.quantity).toBe(4);
   });
+  it('float leftovers: 1 - 0.9 is stored as 0.1', () => {
+    const it1 = createItem(db, toNewItem({ ...eggInput, quantity: 1, unit: 'kg' }));
+    const p = insertPlan(db, T, 'dinner', plan);
+    cookPlan(db, p.id, [{ itemId: it1.id, amount: 0.9, usedUp: false }]);
+    expect(getItem(db, it1.id)!.quantity).toBe(0.1);
+  });
+  it('float leftovers: 1.1 - 1 - 0.1 ends used_up', () => {
+    const it1 = createItem(db, toNewItem({ ...eggInput, quantity: 1.1, unit: 'kg' }));
+    const p1 = insertPlan(db, T, 'dinner', plan);
+    cookPlan(db, p1.id, [{ itemId: it1.id, amount: 1, usedUp: false }]);
+    const p2 = insertPlan(db, T, 'lunch', plan);
+    cookPlan(db, p2.id, [{ itemId: it1.id, amount: 0.1, usedUp: false }]);
+    expect(getItem(db, it1.id)).toMatchObject({ status: 'used_up', quantity: 0 });
+  });
   it('rejects a replaced plan', () => {
     const p = insertPlan(db, T, 'dinner', plan); setPlanStatus(db, p.id, 'replaced');
     expect(() => cookPlan(db, p.id, [])).toThrow('这个推荐已经被换掉了');

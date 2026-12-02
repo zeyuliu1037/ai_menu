@@ -87,7 +87,7 @@ export default function TodayMeals() {
               className="flex items-center gap-2 rounded-xl bg-sky-50 p-3 ring-1 ring-sky-200"
             >
               <p className="min-w-0 flex-1 text-base">
-                🧊 今晚拿出来解冻：{tip.name}（{tip.note}）
+                🧊 今晚拿出来解冻：{tip.name}{tip.note.trim() ? `（${tip.note.trim()}）` : ''}
               </p>
               <button
                 type="button"

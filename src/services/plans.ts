@@ -11,7 +11,11 @@ import { daysLeft, expiryStatus, isRecommendable } from '@/lib/expiry';
 import type { MealSlot, StoredPlan, ThawTip } from '@/lib/types';
 
 export interface PlanDeps { db: Db; chat: () => JsonChat }
-export interface PlanView { slot: MealSlot; kcalBudget: number | null; plan: StoredPlan | null; notice: string | null }
+export type NoticeKind = 'no_items' | 'error';
+export interface PlanView {
+  slot: MealSlot; kcalBudget: number | null; plan: StoredPlan | null; notice: string | null;
+  noticeKind: NoticeKind | null; stale: boolean;
+}
 export interface TodayResponse { views: PlanView[]; thawTips: ThawTip[] }
 
 const NO_ITEMS_NOTICE = '冰箱里还没有能用的食材，先录点东西吧';
@@ -34,10 +38,11 @@ async function generate(deps: PlanDeps, today: string, slot: MealSlot, old: Stor
   const { db } = deps;
   const settings = getSettings(db);
   const kcalBudget = mealBudgets(settings)[slot] ?? null;
-  const fail = (notice: string): PlanView => ({ slot, kcalBudget, plan: old, notice });
+  const fail = (notice: string, noticeKind: NoticeKind = 'error'): PlanView =>
+    ({ slot, kcalBudget, plan: old, notice, noticeKind, stale: false });
 
   const inventory = inventoryFor(db, today);
-  if (inventory.length === 0) return fail(NO_ITEMS_NOTICE);
+  if (inventory.length === 0) return fail(NO_ITEMS_NOTICE, 'no_items');
 
   const recentDishes = listRecentDishNames(db, addDays(today, -7));
   const excludeDishes = listPlansFor(db, today, slot).flatMap(p => p.plan.dishes.map(x => x.name));
@@ -50,10 +55,10 @@ async function generate(deps: PlanDeps, today: string, slot: MealSlot, old: Stor
     // AI 等待期间旧计划可能已被做掉：在事务里重新读取，已 cooked 就不再替换
     const result = db.transaction((): PlanView => {
       const latest = old ? getPlan(db, old.id) : null;
-      if (latest?.status === 'cooked') return { slot, kcalBudget, plan: latest, notice: '这一顿已经做过了' };
+      if (latest?.status === 'cooked') return { slot, kcalBudget, plan: latest, notice: '这一顿已经做过了', noticeKind: 'error', stale: false };
       const s = insertPlan(db, today, slot, plan);
       if (latest && latest.status === 'suggested') setPlanStatus(db, latest.id, 'replaced');
-      return { slot, kcalBudget, plan: s, notice: null };
+      return { slot, kcalBudget, plan: s, notice: null, noticeKind: null, stale: false };
     })();
     return result;
   } catch (e) {
@@ -88,19 +93,42 @@ function thawTipsFor(db: Db, today: string): ThawTip[] {
   });
 }
 
+// 推荐生成之后库存变了：引用的食材不再可用，或之后又录入了新食材（created_at 都是 UTC 的 'YYYY-MM-DD HH:MM:SS'）
+function isStale(db: Db, plan: StoredPlan): boolean {
+  if (plan.status !== 'suggested') return false;
+  for (const dish of plan.plan.dishes) {
+    for (const ing of dish.ingredients) {
+      if (ing.itemId == null) continue;
+      const it = getItem(db, ing.itemId);
+      if (!it || it.status !== 'active') return true;
+    }
+  }
+  const row = db.prepare(
+    "SELECT 1 AS x FROM items WHERE status = 'active' AND created_at > (SELECT created_at FROM meal_plans WHERE id = ?) LIMIT 1",
+  ).get(plan.id);
+  return row !== undefined;
+}
+
 export async function getToday(deps: PlanDeps, today: string): Promise<TodayResponse> {
   const { db } = deps;
   const settings = getSettings(db);
   const budgets = mealBudgets(settings);
-  const views: PlanView[] = [];
+  // 按 SLOT_ORDER 同步启动每一顿（各自在第一个 await 之前登记 inflight），再并行等待
+  const pending: Promise<PlanView>[] = [];
   for (const slot of SLOT_ORDER) {
     if (!settings.homeMeals.includes(slot)) continue;
     const running = inflight.get(`${today}:${slot}`);
-    if (running) { views.push(await running); continue; }
+    if (running) { pending.push(running); continue; }
     const plan = getActivePlan(db, today, slot);
-    if (plan) { views.push({ slot, kcalBudget: budgets[slot] ?? null, plan, notice: null }); continue; }
-    views.push(await startOrJoin(deps, today, slot, null));
+    if (plan) {
+      pending.push(Promise.resolve({
+        slot, kcalBudget: budgets[slot] ?? null, plan, notice: null, noticeKind: null, stale: isStale(db, plan),
+      }));
+      continue;
+    }
+    pending.push(startOrJoin(deps, today, slot, null));
   }
+  const views = await Promise.all(pending);
   return { views, thawTips: thawTipsFor(db, today) };
 }
 

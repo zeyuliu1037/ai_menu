@@ -52,7 +52,8 @@ export default function MealCard({ initial }: { initial: PlanView }) {
   const toBuy = [...new Set(ingredients.filter((i) => i.toBuy).map((i) => i.name))];
   const totals = plan ? planTotals(plan.plan.dishes) : null;
   const cooked = plan?.status === 'cooked';
-  const noticeNeedsAdd = notice != null && (notice.includes('食材') || notice.includes('录点'));
+  const noticeNeedsAdd = notice != null && view.noticeKind === 'no_items';
+  const canRetry = !plan && notice != null && view.noticeKind === 'error';
 
   return (
     <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
@@ -91,6 +92,18 @@ export default function MealCard({ initial }: { initial: PlanView }) {
         </p>
       )}
 
+      {canRetry && (
+        <div className="flex gap-2 pt-1">
+          <button type="button" disabled={busy} onClick={() => void regenerate()} className={btnCls}>
+            再试一次
+          </button>
+        </div>
+      )}
+
+      {plan && !cooked && view.stale && (
+        <p className="text-sm text-stone-500">库存有变化，可以点「换一个」重新推荐</p>
+      )}
+
       {plan && cooked && <p className="font-semibold text-green-700">✅ 已记录</p>}
 
       {plan && (
@@ -117,7 +130,7 @@ export default function MealCard({ initial }: { initial: PlanView }) {
             ))}
         </div>
       )}
-      {busy && <p className="text-sm text-stone-500">换一个中…</p>}
+      {busy && <p className="text-sm text-stone-500">{plan ? '换一个中…' : '生成中…'}</p>}
     </section>
   );
 }

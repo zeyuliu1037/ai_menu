@@ -16,7 +16,13 @@ export default function RetakePhoto({ id, photo, emoji }: { id: number; photo: s
     setBusy(true);
     setError(null);
     try {
-      const small = await compressImage(file);
+      let small: File;
+      try {
+        small = await compressImage(file);
+      } catch {
+        setError('图片处理失败，换一张试试');
+        return;
+      }
       const fd = new FormData();
       fd.append('image', small, 'photo.jpg');
       const res = await fetch(`/api/items/${id}/photo`, { method: 'POST', body: fd });

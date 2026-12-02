@@ -25,4 +25,10 @@ describe('itemInputSchema hardening', () => {
   it('caps emoji length', () => {
     expect(() => toNewItem(base({ emoji: 'x'.repeat(17) }))).toThrow();
   });
+  it('photo must be null or a uuid.jpg filename', () => {
+    expect(toNewItem(base({ photo: '123e4567-e89b-12d3-a456-426614174000.jpg' })).photo).toBe('123e4567-e89b-12d3-a456-426614174000.jpg');
+    expect(toNewItem(base({ photo: null })).photo).toBeNull();
+    expect(() => toNewItem(base({ photo: '../../etc/passwd' }))).toThrow('照片文件名不对');
+    expect(() => toNewItem(base({ photo: 'x.jpg' }))).toThrow('照片文件名不对');
+  });
 });
