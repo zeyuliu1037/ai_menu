@@ -3,6 +3,7 @@ import { loadEnvConfig } from '@next/env';
 import { AiError, createDeepSeekChat } from '../src/ai/chat';
 import { recognizeFoodPhoto } from '../src/ai/recognize';
 import { recommendMeal } from '../src/ai/recommend';
+import { todayISO } from '../src/lib/dates';
 
 async function main() {
   loadEnvConfig(process.cwd());
@@ -16,7 +17,7 @@ async function main() {
   }
 
   const plan = await recommendMeal(chat, {
-    date: new Date().toLocaleDateString('sv-SE'),
+    date: todayISO(),
     slot: 'dinner',
     kcalBudget: 630,
     inventory: [
