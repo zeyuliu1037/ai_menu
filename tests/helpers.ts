@@ -15,3 +15,16 @@ export const base = (o: Partial<ItemInput> = {}): ItemInput => ({
   note: null,
   ...o,
 });
+
+import type { JsonChat, JsonChatRequest } from '@/ai/chat';
+
+export const fake = (...outs: (string | null | Error)[]) => {
+  const calls: JsonChatRequest[] = [];
+  const chat: JsonChat = async req => {
+    calls.push(req);
+    const o = outs[Math.min(calls.length - 1, outs.length - 1)];
+    if (o instanceof Error) throw o;
+    return o;
+  };
+  return { chat, calls };
+};
