@@ -3,6 +3,7 @@ import { openDb, type Db } from '@/db';
 import { createItem, thawItem } from '@/db/items';
 import { getPlan, listPlansFor } from '@/db/meals';
 import { saveSettings } from '@/db/settings';
+import { cookPlan } from '@/services/cook';
 import { AiError } from '@/ai/chat';
 import { DEFAULT_SETTINGS } from '@/lib/constants';
 import { toNewItem } from '@/lib/item-input';
@@ -67,7 +68,17 @@ describe('plans service', () => {
   it('regenerate on cooked plan throws', async () => {
     createItem(db, toNewItem(spinach)); const first = (await getToday(d, T)).views[0].plan!;
     db.prepare("UPDATE meal_plans SET status = 'cooked' WHERE id = ?").run(first.id);
-    await expect(regeneratePlan(d, T, 'dinner')).rejects.toThrow(new AiError('这一顿已经做过了'));
+    await expect(regeneratePlan(d, T, 'dinner')).rejects.toBeInstanceOf(AiError);
+    await expect(regeneratePlan(d, T, 'dinner')).rejects.toThrow('这一顿已经做过了');
+  });
+  it('plan cooked mid-flight is not replaced', async () => {
+    createItem(db, toNewItem(spinach)); const first = (await getToday(d, T)).views[0].plan!;
+    const pending = regeneratePlan(d, T, 'dinner');
+    cookPlan(db, first.id, []);
+    const v = await pending;
+    expect(v.notice).toBe('这一顿已经做过了'); expect(v.plan!.id).toBe(first.id); expect(v.plan!.status).toBe('cooked');
+    expect(getPlan(db, first.id)!.status).toBe('cooked');
+    expect(listPlansFor(db, T, 'dinner').filter(x => x.status === 'suggested')).toHaveLength(0);
   });
   it('AI failure → notice, nothing stored', async () => {
     createItem(db, toNewItem(spinach)); const r = await getToday(depsWith(fake('bad')), T);

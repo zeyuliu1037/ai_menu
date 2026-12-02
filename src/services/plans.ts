@@ -1,6 +1,6 @@
 import type { Db } from '@/db';
 import { getItem, listItems } from '@/db/items';
-import { getActivePlan, insertPlan, listPlansFor, listRecentDishNames, setPlanStatus } from '@/db/meals';
+import { getActivePlan, getPlan, insertPlan, listPlansFor, listRecentDishNames, setPlanStatus } from '@/db/meals';
 import { getSettings } from '@/db/settings';
 import { AiError, type JsonChat } from '@/ai/chat';
 import { recommendMeal, type InventoryForAi } from '@/ai/recommend';
@@ -47,12 +47,15 @@ async function generate(deps: PlanDeps, today: string, slot: MealSlot, old: Stor
       avoid: settings.avoid, tastes: settings.tastes, maxCookMinutes: settings.maxCookMinutes,
       recentDishes, excludeDishes,
     });
-    const stored = db.transaction(() => {
+    // AI 等待期间旧计划可能已被做掉：在事务里重新读取，已 cooked 就不再替换
+    const result = db.transaction((): PlanView => {
+      const latest = old ? getPlan(db, old.id) : null;
+      if (latest?.status === 'cooked') return { slot, kcalBudget, plan: latest, notice: '这一顿已经做过了' };
       const s = insertPlan(db, today, slot, plan);
-      if (old) setPlanStatus(db, old.id, 'replaced');
-      return s;
+      if (latest && latest.status === 'suggested') setPlanStatus(db, latest.id, 'replaced');
+      return { slot, kcalBudget, plan: s, notice: null };
     })();
-    return { slot, kcalBudget, plan: stored, notice: null };
+    return result;
   } catch (e) {
     if (e instanceof AiError) return fail(e.message);
     console.error('推荐失败', e);
