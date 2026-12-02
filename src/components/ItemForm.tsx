@@ -80,6 +80,8 @@ export default function ItemForm({
   function changeName(v: string) {
     setName(v);
     setSource(null);
+    suggestSeq.current++;
+    setSuggesting(false);
     if (debounce.current) clearTimeout(debounce.current);
     const q = v.trim();
     const seq = ++searchSeq.current;
@@ -155,6 +157,7 @@ export default function ItemForm({
     submitLock.current = true;
     setSubmitting(true);
     setError(null);
+    const release = () => { submitLock.current = false; setSubmitting(false); };
     const unit = unitSel === CUSTOM ? customUnit : unitSel;
     const input: ItemInput = {
       name,
@@ -172,12 +175,14 @@ export default function ItemForm({
     };
     try {
       const res = await onSubmit(input);
-      if (res && 'error' in res) setError(res.error);
+      if (res && 'error' in res) {
+        setError(res.error);
+        release();
+      }
+      // On success keep the form locked until navigation replaces the page.
     } catch {
       setError('保存失败，请再试一次');
-    } finally {
-      submitLock.current = false;
-      setSubmitting(false);
+      release();
     }
   }
 
@@ -321,7 +326,7 @@ export default function ItemForm({
                 min="1"
                 max="3650"
                 value={days}
-                onChange={(e) => { setDays(e.target.value); setSource(null); }}
+                onChange={(e) => { suggestSeq.current++; setSuggesting(false); setDays(e.target.value); setSource(null); }}
                 aria-label="保质天数"
                 placeholder="天数"
                 className={inputCls}
