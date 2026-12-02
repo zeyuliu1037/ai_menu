@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import RetakePhoto from '@/components/RetakePhoto';
 import ItemForm from '@/components/ItemForm';
 import { updateItemAction } from '@/app/actions/items';
 import { getDb } from '@/db';
@@ -16,6 +17,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">编辑食材</h1>
+      <RetakePhoto id={id} photo={item.photo} emoji={item.emoji} />
       <ItemForm initial={item} onSubmit={updateItemAction.bind(null, id)} />
     </div>
   );

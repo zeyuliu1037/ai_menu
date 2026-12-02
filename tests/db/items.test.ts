@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type Db } from '@/db';
 import {
-  createItem, findLatestByName, getItem, listItems, searchNames, setQuantity, setStatus, thawItem, updateItem,
+  createItem, createItems, findLatestByName, getItem, listItems, searchNames, setQuantity, setStatus, thawItem, updateItem,
 } from '@/db/items';
 import { toNewItem } from '@/lib/item-input';
 import { CATEGORY_EMOJI } from '@/lib/constants';
 import { base } from '../helpers';
+import type { Storage } from '@/lib/types';
 
 let db: Db;
 beforeEach(() => { db = openDb(':memory:'); });
@@ -76,5 +77,20 @@ describe('items repo', () => {
     expect(searchNames(db, '鸡').map(h => h.name)).toEqual(['鸡胸肉', '鸡腿']);
     expect(searchNames(db, '鸡', 1)).toHaveLength(1);
     expect(searchNames(db, '鸡')[0]).toHaveProperty('shelfLifeDays');
+  });
+});
+
+describe('createItems', () => {
+  it('is all-or-nothing', () => {
+    const ok = toNewItem(base());
+    expect(() => createItems(db, [ok, { ...ok, storage: 'garage' as Storage }])).toThrow();
+    expect(listItems(db)).toHaveLength(0);
+  });
+  it('inserts every row in order', () => {
+    const a = toNewItem(base({ name: '鸡腿' }));
+    const b = toNewItem(base({ name: '菠菜', category: 'vegetable' }));
+    const out = createItems(db, [a, b]);
+    expect(out.map(i => i.name)).toEqual(['鸡腿', '菠菜']);
+    expect(listItems(db)).toHaveLength(2);
   });
 });

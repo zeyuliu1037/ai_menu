@@ -33,6 +33,10 @@ export function createItem(db: Db, n: NewItem): Item {
   return getItem(db, Number(info.lastInsertRowid))!;
 }
 
+export function createItems(db: Db, ns: NewItem[]): Item[] {
+  return db.transaction(() => ns.map(n => createItem(db, n)))();
+}
+
 export function getItem(db: Db, id: number): Item | null {
   const r = db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Row | undefined;
   return r ? toItem(r) : null;

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/db';
-import { createItem, getItem, searchNames, setQuantity, setStatus, thawItem, updateItem, type NameHint } from '@/db/items';
+import { createItem, createItems, getItem, searchNames, setQuantity, setStatus, thawItem, updateItem, type NameHint } from '@/db/items';
 import { createDeepSeekChat } from '@/ai/chat';
 import { todayISO } from '@/lib/dates';
 import { toNewItem } from '@/lib/item-input';
@@ -117,4 +117,22 @@ export async function thawItemAction(id: number): Promise<ActionError | void> {
     return { error: err instanceof Error ? err.message : '操作失败，请再试一次' };
   }
   refresh();
+}
+
+export async function createItemsAction(inputs: ItemInput[]): Promise<ActionError> {
+  if (!Array.isArray(inputs) || inputs.length === 0) return { error: '没有要入库的东西' };
+  const rows: NewItem[] = [];
+  for (let i = 0; i < inputs.length; i++) {
+    const r = parse(inputs[i]);
+    if ('error' in r) return { error: `第 ${i + 1} 项：${r.error}` };
+    rows.push(r);
+  }
+  try {
+    createItems(getDb(), rows);
+  } catch {
+    return { error: '保存失败，请再试一次' };
+  }
+  revalidatePath('/fridge');
+  revalidatePath('/');
+  redirect('/fridge');
 }
