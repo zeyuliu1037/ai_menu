@@ -13,8 +13,27 @@ describe('shelf life', () => {
     expect(lookupShelfLife('   ')).toBeNull();
   });
   it('prefers the longest matching alias', () => {
-    expect(lookupShelfLife('猪肉')?.category).toBe('meat');
+    // '鸡胸肉'(3) beats '鸡肉'(2) as a substring
     expect(lookupShelfLife('鸡胸肉丝')?.names).toContain('鸡胸肉');
+    // '五花肉'(3) beats '猪肉'(2)
+    expect(lookupShelfLife('红烧五花肉')?.names).toContain('五花肉');
+  });
+  it('exact alias wins over substring matches', () => {
+    // exact '鸡肉' (fridge 2) vs substring-only alternatives
+    expect(lookupShelfLife('鸡肉')?.names).toContain('鸡肉');
+    expect(lookupShelfLife('虾')?.category).toBe('seafood');
+  });
+  it('ties pick the shorter fridge life', () => {
+    expect(lookupShelfLife('猪肉馅')?.days.fridge).toBe(1);
+    expect(lookupShelfLife('鸡肉末')?.days.fridge).toBe(1);
+    expect(lookupShelfLife('牛肉馅')?.days.fridge).toBe(1);
+    expect(lookupShelfLife('羊肉馅')?.days.fridge).toBe(1);
+  });
+  it('does not treat egg dishes as raw eggs', () => {
+    for (const n of ['蛋糕', '蛋挞', '蛋炒饭', '蛋饺', '蛋黄派']) {
+      expect(lookupShelfLife(n)?.category).not.toBe('poultry_egg');
+    }
+    expect(lookupShelfLife('鸡蛋')?.days.fridge).toBe(30);
   });
   it('has a reasonably sized table with sane entries', () => {
     expect(SHELF_LIFE_TABLE.length).toBeGreaterThanOrEqual(35);

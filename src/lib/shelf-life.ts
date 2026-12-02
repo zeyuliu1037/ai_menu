@@ -20,7 +20,7 @@ export const SHELF_LIFE_TABLE: ShelfLifeEntry[] = [
   { names: ['培根'], category: 'meat', emoji: '🥓', days: { fridge: 7, freezer: 60 } },
   { names: ['火腿'], category: 'meat', emoji: '🍖', days: { fridge: 7, freezer: 60 } },
   // 禽蛋
-  { names: ['鸡蛋', '蛋'], category: 'poultry_egg', emoji: '🥚', days: { fridge: 30, pantry: 10 } },
+  { names: ['鸡蛋'], category: 'poultry_egg', emoji: '🥚', days: { fridge: 30, pantry: 10 } },
   { names: ['鸭蛋', '鹌鹑蛋'], category: 'poultry_egg', emoji: '🥚', days: { fridge: 30, pantry: 10 } },
   { names: ['鸭肉', '鸭腿'], category: 'poultry_egg', emoji: '🍗', days: { fridge: 2, freezer: 90 } },
   // 海鲜
@@ -72,16 +72,25 @@ export const SHELF_LIFE_TABLE: ShelfLifeEntry[] = [
   { names: ['可乐', '汽水', '饮料'], category: 'drink', emoji: '🥤', days: { pantry: 180, fridge: 180 } },
 ];
 
+function conservativeDays(e: ShelfLifeEntry): number {
+  return e.days.fridge ?? Math.min(...Object.values(e.days));
+}
+
 export function lookupShelfLife(name: string): ShelfLifeEntry | null {
   const n = name.trim();
   if (!n) return null;
   const exact = SHELF_LIFE_TABLE.find((e) => e.names.includes(n));
   if (exact) return exact;
+  // 最长别名优先；长度相同时取冷藏天数更短（更保守）的条目，再相同取表中靠前的
   let best: ShelfLifeEntry | null = null;
   let bestLen = 0;
   for (const e of SHELF_LIFE_TABLE) {
     for (const alias of e.names) {
-      if (alias.length > bestLen && n.includes(alias)) {
+      if (!n.includes(alias)) continue;
+      const better =
+        alias.length > bestLen ||
+        (alias.length === bestLen && best !== null && conservativeDays(e) < conservativeDays(best));
+      if (better) {
         best = e;
         bestLen = alias.length;
       }
