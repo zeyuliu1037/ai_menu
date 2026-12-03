@@ -24,7 +24,7 @@ export async function suggestShelfLifeAI(
     chat,
     {
       model: modelFor('recommend'),
-      maxTokens: 300,
+      maxTokens: 4000,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: `食材：${name}\n存放位置：${STORAGE_LABELS[storage]}\n请按 json 格式输出。` },

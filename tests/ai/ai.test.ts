@@ -116,4 +116,21 @@ describe('ai layer', () => {
     expect(JSON.stringify(calls[0].messages)).toContain('鲜虾');
     await expect(suggestShelfLifeAI(fake('{"category":"x","shelfLifeDays":0,"dateKind":"use_by","emoji":"a"}').chat, 'x', 'pantry')).rejects.toThrow('无法识别');
   });
+
+  // deepseek-flash 是推理模型，max_tokens 同时包含思考 token。2026-12-02 实测：
+  // 推荐 3000 时一半请求 finish_reason=length（思考吃掉 2000–3000），放开后单次最多用 4833；
+  // 保质期 300 时"腐乳"要 349。预算太小会让 JSON 被截断，表现为"AI 返回的内容无法识别"。
+  it('token budgets leave room for reasoning tokens', async () => {
+    const r = fake(JSON.stringify(validPlanJson));
+    await recommendMeal(r.chat, { date: '2026-12-02', slot: 'lunch', kcalBudget: 1260, inventory: [{ id: 1, name: '菠菜', category: 'vegetable', storage: 'fridge', quantity: 300, unit: 'g', daysLeft: 1, dateKind: 'use_by', status: 'soon' }], avoid: '', tastes: '', maxCookMinutes: 30, recentDishes: [], excludeDishes: [] });
+    expect(r.calls[0].maxTokens).toBeGreaterThanOrEqual(16000);
+
+    const v = fake('{"items":[]}');
+    await recognizeFoodPhoto(v.chat, 'data:image/jpeg;base64,AAAA');
+    expect(v.calls[0].maxTokens).toBeGreaterThanOrEqual(16000);
+
+    const s = fake(JSON.stringify({ category: 'soy', shelfLifeDays: 90, dateKind: 'best_before', emoji: '🫘' }));
+    await suggestShelfLifeAI(s.chat, '腐乳', 'fridge');
+    expect(s.calls[0].maxTokens).toBeGreaterThanOrEqual(4000);
+  });
 });

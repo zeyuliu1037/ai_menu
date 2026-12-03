@@ -75,7 +75,7 @@ export async function recommendMeal(chat: JsonChat, ctx: RecommendContext): Prom
     chat,
     {
       model: modelFor('recommend'),
-      maxTokens: 3000,
+      maxTokens: 16000,
       messages: [
         { role: 'system', content: RECOMMEND_SYSTEM_PROMPT },
         { role: 'user', content: userText },

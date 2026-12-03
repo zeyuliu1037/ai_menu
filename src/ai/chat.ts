@@ -5,6 +5,7 @@ export type ChatMessage = OpenAI.Chat.ChatCompletionMessageParam;
 export interface JsonChatRequest {
   model: string;
   messages: ChatMessage[];
+  // deepseek-flash 是推理模型：max_tokens 包含思考 token，给足余量，否则 JSON 会被截断（按实际用量计费，上限不额外花钱）
   maxTokens: number;
   timeoutMs?: number;
 }
